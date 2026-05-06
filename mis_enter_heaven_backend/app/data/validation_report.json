@@ -1,0 +1,75 @@
+{
+  "dataset_name": "mis_enter_heaven_case_library_v1",
+  "created_at": "2026-05-06",
+  "case_count": 1140,
+  "schema_version": "1.0",
+  "generation_method": "公开资料提炼策略 + 原创结构化案例生成 + 规则质量检查；未逐字复制网页内容",
+  "counts_by_goal": {
+    "拒绝": 96,
+    "催促": 96,
+    "解释": 96,
+    "道歉": 96,
+    "求人": 96,
+    "汇报": 96,
+    "回应夸奖": 96,
+    "表达异议": 96,
+    "争取资源": 96,
+    "请假": 96,
+    "安抚情绪": 96,
+    "谈价还价": 84
+  },
+  "counts_by_target": {
+    "领导": 144,
+    "同事": 144,
+    "客户": 144,
+    "甲方": 144,
+    "合作方": 144,
+    "亲戚": 144,
+    "朋友": 144,
+    "对象": 132
+  },
+  "counts_by_scene": {
+    "职场": 288,
+    "客户沟通": 288,
+    "合作沟通": 144,
+    "生活": 420
+  },
+  "validation": {
+    "unique_ids": 1140,
+    "unique_target_goal_input_pairs": 1140,
+    "unique_reply_triples": 501,
+    "banned_word_issues": 0,
+    "too_short_issues": 0,
+    "reply_length_stats": {
+      "safe_reply": [
+        46,
+        67.7,
+        92
+      ],
+      "shandong_reply": [
+        47,
+        62.9,
+        89
+      ],
+      "advanced_reply": [
+        51,
+        64.9,
+        84
+      ]
+    },
+    "removed_during_quality_filter": 12
+  },
+  "recommended_usage": {
+    "retrieval_keys": [
+      "scene",
+      "target",
+      "goal",
+      "risk_type",
+      "strategy_id",
+      "tags",
+      "user_input"
+    ],
+    "top_k": 3,
+    "prompt_injection": "把检索出的相似案例作为参考案例，不要求模型照抄，只要求按同类策略改写。"
+  }
+}

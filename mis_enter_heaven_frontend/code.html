@@ -1,0 +1,939 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>误闯天家 - 人情世故 AI 嘴替</title>
+  <meta property="og:image" content="/assets/screen.png">
+  <link rel="preload" as="image" href="/assets/screen.png">
+  <style>
+    :root {
+      color-scheme: dark;
+      --mouse-x: 50vw;
+      --mouse-light-opacity: 0;
+      --bg: #07090d;
+      --panel: rgba(20, 24, 29, 0.78);
+      --panel-strong: rgba(29, 34, 41, 0.92);
+      --line: rgba(198, 166, 92, 0.26);
+      --muted-line: rgba(255, 255, 255, 0.1);
+      --text: #edf2f7;
+      --muted: #aeb8c4;
+      --gold: #e9c176;
+      --blue: #9accf3;
+      --violet: #cbc0ff;
+      --green: #9ee6bf;
+      --red: #ffb4ab;
+      --shadow: 0 24px 70px rgba(0, 0, 0, 0.42);
+      --radius: 8px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      overflow-x: hidden;
+      background:
+        linear-gradient(135deg, rgba(154, 204, 243, 0.08), transparent 34%),
+        linear-gradient(215deg, rgba(233, 193, 118, 0.08), transparent 38%),
+        var(--bg);
+      color: var(--text);
+      font-family: "Microsoft YaHei", "PingFang SC", Inter, system-ui, sans-serif;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
+      background-size: 28px 28px;
+      mask-image: linear-gradient(to bottom, rgba(0,0,0,0.65), transparent 82%);
+    }
+
+    body::after {
+      content: "";
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      left: calc(var(--mouse-x) - 110px);
+      z-index: 0;
+      width: 220px;
+      pointer-events: none;
+      opacity: var(--mouse-light-opacity);
+      background:
+        linear-gradient(90deg, transparent, rgba(154, 204, 243, 0.08), rgba(233, 193, 118, 0.12), rgba(154, 204, 243, 0.08), transparent),
+        radial-gradient(ellipse at 50% 18%, rgba(233, 193, 118, 0.12), transparent 62%);
+      filter: blur(1px);
+      transition: opacity .22s ease;
+    }
+
+    .shell {
+      position: relative;
+      z-index: 1;
+      width: min(1380px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 24px 0 42px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 14px 0 22px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: clamp(28px, 4vw, 54px);
+      line-height: 1;
+      letter-spacing: .12em;
+      color: var(--gold);
+      font-family: "STXingkai", "FZSTK", "FZYTK", "KaiTi", "STKaiti", serif;
+      font-weight: 400;
+      white-space: nowrap;
+      background: linear-gradient(115deg, #fff3c8 0%, #e7bf70 34%, #e8eef8 58%, #c99b52 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      text-shadow:
+        0 0 18px rgba(233, 193, 118, .28),
+        0 12px 36px rgba(154, 204, 243, .16);
+    }
+
+    .brand span {
+      color: var(--muted);
+      font-size: 14px;
+      white-space: nowrap;
+    }
+
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 11px;
+      border: 1px solid var(--muted-line);
+      border-radius: var(--radius);
+      background: rgba(255,255,255,0.04);
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--red);
+      box-shadow: 0 0 0 3px rgba(255, 180, 171, 0.12);
+    }
+
+    .dot.ok {
+      background: var(--green);
+      box-shadow: 0 0 0 3px rgba(158, 230, 191, 0.12);
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(360px, 0.92fr) minmax(420px, 1.08fr);
+      gap: 22px;
+      align-items: start;
+    }
+
+    .panel {
+      position: relative;
+      overflow: hidden;
+      border: 1px solid var(--muted-line);
+      border-top-color: var(--line);
+      border-left-color: var(--line);
+      border-radius: var(--radius);
+      background: var(--panel);
+      backdrop-filter: blur(24px);
+      box-shadow: var(--shadow);
+    }
+
+    .panel::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      border-radius: inherit;
+      background: linear-gradient(120deg, transparent, rgba(154,204,243,0.08), transparent);
+      transform: translateX(-100%);
+      animation: sweep 7s ease-in-out infinite;
+    }
+
+    @keyframes sweep {
+      0%, 52% { transform: translateX(-100%); opacity: 0; }
+      62% { opacity: 1; }
+      100% { transform: translateX(100%); opacity: 0; }
+    }
+
+    .panel-inner {
+      position: relative;
+      z-index: 1;
+      padding: 22px;
+    }
+
+    .section-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--muted-line);
+    }
+
+    .section-title h2 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 650;
+      color: var(--gold);
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      margin-bottom: 16px;
+      min-width: 0;
+    }
+
+    label {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    textarea, input, select {
+      width: 100%;
+      border: 1px solid var(--muted-line);
+      border-radius: var(--radius);
+      background: rgba(255,255,255,0.045);
+      color: var(--text);
+      font: inherit;
+      outline: none;
+      transition: border-color .2s ease, box-shadow .2s ease, background .2s ease;
+    }
+
+    textarea {
+      min-height: 168px;
+      padding: 14px;
+      resize: vertical;
+      line-height: 1.65;
+    }
+
+    input, select {
+      min-height: 42px;
+      padding: 0 11px;
+    }
+
+    select option { background: #151a20; color: var(--text); }
+
+    textarea:focus, input:focus, select:focus {
+      border-color: rgba(154, 204, 243, 0.72);
+      box-shadow: 0 0 0 3px rgba(154, 204, 243, 0.12);
+      background: rgba(255,255,255,0.06);
+    }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    button {
+      border: 0;
+      border-radius: var(--radius);
+      font: inherit;
+      cursor: pointer;
+      transition: transform .18s ease, border-color .18s ease, background .18s ease, box-shadow .18s ease, opacity .18s ease;
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: .62;
+    }
+
+    .tier-btn, .ghost-btn {
+      border: 1px solid var(--muted-line);
+      background: rgba(255,255,255,0.04);
+      color: var(--muted);
+      min-height: 40px;
+      padding: 0 10px;
+    }
+
+    .tier-btn.active {
+      border-color: rgba(233, 193, 118, .7);
+      color: var(--gold);
+      background: rgba(233, 193, 118, .1);
+    }
+
+    .primary-btn {
+      position: relative;
+      width: 100%;
+      min-height: 56px;
+      margin-top: 4px;
+      background: var(--blue);
+      color: #06243a;
+      font-size: 19px;
+      font-weight: 800;
+      overflow: hidden;
+    }
+
+    .primary-btn:not(:disabled):hover {
+      transform: translateY(-1px);
+      box-shadow: 0 14px 30px rgba(154, 204, 243, .2);
+    }
+
+    .primary-btn.loading::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,.42), transparent);
+      transform: translateX(-100%);
+      animation: loadingSweep 1.15s linear infinite;
+    }
+
+    @keyframes loadingSweep {
+      to { transform: translateX(100%); }
+    }
+
+    .meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .result-head {
+      display: grid;
+      grid-template-columns: 92px 1fr;
+      gap: 18px;
+      align-items: center;
+      margin-bottom: 18px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--muted-line);
+    }
+
+    .score-ring {
+      width: 86px;
+      height: 86px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      color: var(--gold);
+      font-size: 30px;
+      font-weight: 800;
+      background:
+        conic-gradient(var(--gold) calc(var(--score, 0) * 1%), rgba(255,255,255,.08) 0),
+        rgba(255,255,255,.03);
+    }
+
+    .score-ring span {
+      width: 70px;
+      height: 70px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: var(--panel-strong);
+    }
+
+    .result-head h3 {
+      margin: 0 0 6px;
+      color: var(--blue);
+      font-size: 21px;
+      line-height: 1.35;
+    }
+
+    .result-head p, .strategy p, .case-card p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.65;
+      overflow-wrap: anywhere;
+    }
+
+    .strategy {
+      margin-bottom: 16px;
+      padding: 14px;
+      border: 1px solid rgba(154, 204, 243, 0.18);
+      border-radius: var(--radius);
+      background: rgba(154, 204, 243, 0.05);
+    }
+
+    .reply-list {
+      display: grid;
+      gap: 12px;
+    }
+
+    .reply-card, .case-card {
+      border: 1px solid var(--muted-line);
+      border-radius: var(--radius);
+      background: rgba(255,255,255,0.04);
+      padding: 15px;
+      animation: fadeUp .34s ease both;
+    }
+
+    .reply-card.recommended {
+      border-color: rgba(233, 193, 118, .58);
+      background: rgba(233, 193, 118, .07);
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 26px;
+      padding: 0 9px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.06);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .badge.gold { color: var(--gold); background: rgba(233, 193, 118, .12); }
+    .badge.blue { color: var(--blue); background: rgba(154, 204, 243, .12); }
+    .badge.violet { color: var(--violet); background: rgba(203, 192, 255, .12); }
+    .badge.green { color: var(--green); background: rgba(158, 230, 191, .1); }
+
+    .copy-btn {
+      display: grid;
+      place-items: center;
+      width: 34px;
+      height: 34px;
+      border: 1px solid var(--muted-line);
+      background: rgba(255,255,255,0.04);
+      color: var(--muted);
+      font-size: 17px;
+    }
+
+    .reply-card p {
+      margin: 0;
+      line-height: 1.78;
+      overflow-wrap: anywhere;
+    }
+
+    .empty, .error, .skeleton-wrap {
+      min-height: 520px;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      color: var(--muted);
+      padding: 22px;
+    }
+
+    .error {
+      color: var(--red);
+    }
+
+    .skeleton-wrap {
+      display: none;
+      place-items: stretch;
+      gap: 12px;
+      align-content: start;
+    }
+
+    .skeleton {
+      height: 82px;
+      border-radius: var(--radius);
+      background: linear-gradient(90deg, rgba(255,255,255,.05), rgba(255,255,255,.1), rgba(255,255,255,.05));
+      background-size: 220% 100%;
+      animation: shimmer 1.2s linear infinite;
+    }
+
+    .skeleton.large { height: 130px; }
+
+    @keyframes shimmer {
+      to { background-position: -220% 0; }
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .cases {
+      margin-top: 16px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .case-card {
+      animation-delay: .08s;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      z-index: 20;
+      transform: translate(-50%, 20px);
+      opacity: 0;
+      padding: 10px 14px;
+      border: 1px solid rgba(158, 230, 191, .32);
+      border-radius: var(--radius);
+      background: rgba(19, 30, 25, .95);
+      color: var(--green);
+      pointer-events: none;
+      transition: transform .2s ease, opacity .2s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 980px) {
+      .layout { grid-template-columns: 1fr; }
+      .brand { align-items: flex-start; flex-direction: column; gap: 6px; }
+      .brand span { white-space: normal; }
+    }
+
+    @media (max-width: 640px) {
+      .shell { width: min(100% - 20px, 1380px); padding-top: 12px; }
+      .topbar { align-items: flex-start; flex-direction: column; }
+      .form-grid, .segmented { grid-template-columns: 1fr; }
+      .panel-inner { padding: 16px; }
+      .result-head { grid-template-columns: 1fr; }
+      .score-ring { width: 78px; height: 78px; }
+      .score-ring span { width: 64px; height: 64px; }
+      body::after { width: 170px; left: calc(var(--mouse-x) - 85px); }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <h1>误闯天家</h1>
+        <span>人情世故 AI 嘴替</span>
+      </div>
+      <div class="status" id="serviceStatus"><span class="dot" id="statusDot"></span><span id="statusText">后端未连接</span></div>
+    </header>
+
+    <main class="layout">
+      <section class="panel">
+        <div class="panel-inner">
+          <div class="section-title">
+            <h2>输入</h2>
+            <button class="ghost-btn" id="reloadModelsBtn" type="button">刷新模型</button>
+          </div>
+
+          <div class="field">
+            <label for="apiBase">后端地址</label>
+            <input id="apiBase" autocomplete="off" placeholder="默认使用当前后端地址">
+          </div>
+
+          <div class="field">
+            <label for="inputText">原始场景</label>
+            <textarea id="inputText" placeholder="例如：领导让我周末加班，但我已经约了人看电影，怎么拒绝？"></textarea>
+          </div>
+
+          <div class="form-grid">
+            <div class="field">
+              <label for="scene">场景</label>
+              <select id="scene"></select>
+            </div>
+            <div class="field">
+              <label for="target">对象</label>
+              <select id="target"></select>
+            </div>
+            <div class="field">
+              <label for="goal">目标</label>
+              <select id="goal"></select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="situation">补充处境</label>
+            <input id="situation" placeholder="可选，例如：希望语气稳一点，但不要显得太讨好">
+          </div>
+
+          <div class="form-grid">
+            <div class="field">
+              <label for="provider">供应商</label>
+              <select id="provider"></select>
+            </div>
+            <div class="field">
+              <label for="topK">案例数</label>
+              <select id="topK">
+                <option value="3">3</option>
+                <option value="5" selected>5</option>
+                <option value="8">8</option>
+                <option value="10">10</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="customModel">自定义模型</label>
+              <input id="customModel" placeholder="model_tier=custom 时可填">
+            </div>
+          </div>
+
+          <div class="field">
+            <label>模型档位</label>
+            <div class="segmented" id="tierGroup">
+              <button class="tier-btn active" type="button" data-tier="flash">Flash</button>
+              <button class="tier-btn" type="button" data-tier="pro">Pro</button>
+              <button class="tier-btn" type="button" data-tier="custom">Custom</button>
+            </div>
+          </div>
+
+          <button class="primary-btn" id="generateBtn" type="button">生成回复</button>
+          <div class="meta-row" style="margin-top: 12px;">
+            <span id="modelHint">默认使用 mock，本地无 Key 可演示。</span>
+            <span id="lastRun"></span>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-inner">
+          <div class="section-title">
+            <h2>结果</h2>
+            <div class="meta-row"><span id="usedModel"></span></div>
+          </div>
+
+          <div id="emptyState" class="empty">输入场景后生成结果。</div>
+          <div id="errorState" class="error hidden">
+            <div>
+              <p id="errorText"></p>
+              <button class="ghost-btn" id="retryBtn" type="button" style="margin-top: 12px;">重试</button>
+            </div>
+          </div>
+          <div id="loadingState" class="skeleton-wrap">
+            <div class="skeleton large"></div>
+            <div class="skeleton"></div>
+            <div class="skeleton"></div>
+            <div class="skeleton"></div>
+          </div>
+          <div id="resultState" class="hidden">
+            <div class="result-head">
+              <div class="score-ring" id="scoreRing" style="--score: 0"><span id="riskScore">0</span></div>
+              <div>
+                <h3 id="riskTitle">风险判断</h3>
+                <p id="riskReason"></p>
+              </div>
+            </div>
+
+            <div class="strategy">
+              <span class="badge blue">策略</span>
+              <p id="strategyText" style="margin-top: 8px;"></p>
+              <p id="usageTip" style="margin-top: 8px;"></p>
+            </div>
+
+            <div class="reply-list" id="replyList"></div>
+            <div class="cases" id="caseList"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast">已复制</div>
+
+  <script>
+    const scenes = ["职场", "生活", "饭局", "求职", "家庭", "商业", "社交"];
+    const targets = ["领导", "同事", "客户", "甲方", "合作方", "亲戚", "朋友", "对象", "面试官", "老师", "其他"];
+    const goals = ["自动判断", "拒绝", "催促", "解释", "道歉", "求人", "汇报", "回应夸奖", "表达异议", "争取资源", "请假", "安抚情绪", "谈价还价", "普通回复"];
+    const state = {
+      providers: [],
+      selectedTier: "flash",
+      lastPayload: null
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function defaultApiBase() {
+      return window.location.protocol === "file:" ? "http://127.0.0.1:8000" : window.location.origin;
+    }
+
+    function fillSelect(id, items, valueFn = (x) => x, labelFn = (x) => x) {
+      const el = $(id);
+      el.innerHTML = "";
+      items.forEach((item) => {
+        const option = document.createElement("option");
+        option.value = valueFn(item);
+        option.textContent = labelFn(item);
+        el.appendChild(option);
+      });
+    }
+
+    function apiBase() {
+      return ($("apiBase").value.trim() || defaultApiBase()).replace(/\/$/, "");
+    }
+
+    function initMouseColumnLight() {
+      let frame = 0;
+      let latestX = Math.round(window.innerWidth / 2);
+      const rootStyle = document.documentElement.style;
+
+      const update = () => {
+        rootStyle.setProperty("--mouse-x", `${latestX}px`);
+        rootStyle.setProperty("--mouse-light-opacity", "1");
+        frame = 0;
+      };
+
+      window.addEventListener("pointermove", (event) => {
+        latestX = Math.round(event.clientX);
+        if (!frame) frame = window.requestAnimationFrame(update);
+      }, { passive: true });
+
+      window.addEventListener("pointerleave", () => {
+        rootStyle.setProperty("--mouse-light-opacity", "0");
+      });
+    }
+
+    function setServiceStatus(ok, text) {
+      $("statusDot").classList.toggle("ok", ok);
+      $("statusText").textContent = text;
+    }
+
+    function showView(name) {
+      ["emptyState", "errorState", "loadingState", "resultState"].forEach((id) => $(id).classList.add("hidden"));
+      $(name).classList.remove("hidden");
+    }
+
+    async function requestJson(path, options = {}) {
+      const response = await fetch(`${apiBase()}${path}`, {
+        headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+        ...options
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(data.detail || `请求失败：${response.status}`);
+      }
+      return data;
+    }
+
+    async function loadModels() {
+      try {
+        await requestJson("/health");
+        const data = await requestJson("/models");
+        state.providers = data.providers || [];
+        fillSelect(
+          "provider",
+          state.providers,
+          (p) => p.id,
+          (p) => `${p.name}${p.configured ? "" : "（未配置）"}`
+        );
+        $("provider").value = state.providers.some((p) => p.id === "mock") ? "mock" : (data.default_provider || "");
+        setServiceStatus(true, `后端已连接：${data.default_provider || "mock"}`);
+        updateModelHint();
+      } catch (error) {
+        state.providers = [{ id: "mock", name: "Mock 本地演示", configured: true, models: { flash: "mock", pro: "mock", custom: "mock" } }];
+        fillSelect("provider", state.providers, (p) => p.id, (p) => p.name);
+        setServiceStatus(false, "后端未连接");
+        $("modelHint").textContent = error.message;
+      }
+    }
+
+    function currentProvider() {
+      return state.providers.find((p) => p.id === $("provider").value);
+    }
+
+    function updateModelHint() {
+      const provider = currentProvider();
+      if (!provider) return;
+      const model = $("customModel").value.trim() || provider.models?.[state.selectedTier] || "";
+      $("modelHint").textContent = provider.configured
+        ? `${provider.name} / ${state.selectedTier} / ${model}`
+        : `${provider.name} 未配置 API Key，请在后端 .env 设置`;
+    }
+
+    function setLoading(isLoading) {
+      $("generateBtn").disabled = isLoading;
+      $("generateBtn").classList.toggle("loading", isLoading);
+      $("generateBtn").textContent = isLoading ? "生成中..." : "生成回复";
+      if (isLoading) showView("loadingState");
+    }
+
+    function buildPayload() {
+      const text = $("inputText").value.trim();
+      const goal = $("goal").value;
+      const customModel = $("customModel").value.trim();
+      return {
+        text,
+        scene: $("scene").value,
+        target: $("target").value,
+        goal: goal === "自动判断" ? null : goal,
+        situation: $("situation").value.trim() || null,
+        top_k: Number($("topK").value),
+        provider: $("provider").value,
+        model_tier: state.selectedTier,
+        model: customModel || null
+      };
+    }
+
+    async function generate() {
+      const payload = buildPayload();
+      if (!payload.text) {
+        showError("请先输入原始场景。");
+        return;
+      }
+      state.lastPayload = payload;
+      setLoading(true);
+      try {
+        const data = await requestJson("/generate", {
+          method: "POST",
+          body: JSON.stringify(payload)
+        });
+        renderResult(data);
+        $("lastRun").textContent = new Date().toLocaleTimeString();
+      } catch (error) {
+        showError(error.message);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    function showError(message) {
+      $("errorText").textContent = message;
+      showView("errorState");
+    }
+
+    function renderResult(data) {
+      const score = Number(data.risk_score || 0);
+      $("scoreRing").style.setProperty("--score", score);
+      $("riskScore").textContent = score;
+      $("riskTitle").textContent = `${data.classification?.goal || "表达"} · ${data.recommended || "推荐"}`;
+      $("riskReason").textContent = data.risk_reason || "";
+      $("strategyText").textContent = data.strategy || "";
+      $("usageTip").textContent = data.usage_tip ? `使用提示：${data.usage_tip}` : "";
+      $("usedModel").textContent = `${data.provider || "mock"} / ${data.model_tier || "-"} / ${data.model_used || "-"}`;
+
+      const cards = [
+        ["safe_version", "稳妥版", "blue"],
+        ["shandong_version", "上道版", "gold"],
+        ["advanced_version", "高阶版", "violet"]
+      ];
+      $("replyList").innerHTML = "";
+      cards.forEach(([key, label, color], index) => {
+        const card = document.createElement("article");
+        card.className = `reply-card ${data.recommended === key ? "recommended" : ""}`;
+        card.style.animationDelay = `${index * 70}ms`;
+        card.innerHTML = `
+          <div class="card-top">
+            <span class="badge ${color}">${label}${data.recommended === key ? " · 推荐" : ""}</span>
+            <button class="copy-btn" type="button" title="复制">⧉</button>
+          </div>
+          <p></p>
+        `;
+        card.querySelector("p").textContent = data[key] || "";
+        card.querySelector("button").addEventListener("click", () => copyText(data[key] || ""));
+        $("replyList").appendChild(card);
+      });
+
+      $("caseList").innerHTML = "";
+      const cases = (data.matched_cases || []).slice(0, 3);
+      if (cases.length) {
+        const title = document.createElement("span");
+        title.className = "badge green";
+        title.textContent = "匹配案例";
+        $("caseList").appendChild(title);
+      }
+      cases.forEach((item) => {
+        const card = document.createElement("article");
+        card.className = "case-card";
+        card.innerHTML = `
+          <div class="card-top">
+            <span class="badge">${item.scene || "-"} / ${item.target || "-"} / ${item.goal || "-"}</span>
+            <span class="badge">匹配 ${Math.round((item.score || 0) * 100) / 100}</span>
+          </div>
+          <p></p>
+        `;
+        card.querySelector("p").textContent = item.user_input || item.strategy || "";
+        $("caseList").appendChild(card);
+      });
+
+      showView("resultState");
+    }
+
+    async function copyText(text) {
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+        } else {
+          const area = document.createElement("textarea");
+          area.value = text;
+          area.style.position = "fixed";
+          area.style.opacity = "0";
+          document.body.appendChild(area);
+          area.select();
+          document.execCommand("copy");
+          document.body.removeChild(area);
+        }
+        showToast("已复制");
+      } catch (error) {
+        showToast("复制失败");
+      }
+    }
+
+    function showToast(text) {
+      $("toast").textContent = text;
+      $("toast").classList.add("show");
+      window.setTimeout(() => $("toast").classList.remove("show"), 1500);
+    }
+
+    function boot() {
+      $("apiBase").value = defaultApiBase();
+      fillSelect("scene", scenes);
+      fillSelect("target", targets);
+      fillSelect("goal", goals);
+      $("scene").value = "职场";
+      $("target").value = "领导";
+      $("goal").value = "自动判断";
+
+      $("tierGroup").addEventListener("click", (event) => {
+        const button = event.target.closest("[data-tier]");
+        if (!button) return;
+        state.selectedTier = button.dataset.tier;
+        document.querySelectorAll(".tier-btn").forEach((btn) => btn.classList.toggle("active", btn === button));
+        updateModelHint();
+      });
+
+      $("provider").addEventListener("change", updateModelHint);
+      $("customModel").addEventListener("input", updateModelHint);
+      $("apiBase").addEventListener("change", loadModels);
+      $("reloadModelsBtn").addEventListener("click", loadModels);
+      $("generateBtn").addEventListener("click", generate);
+      $("retryBtn").addEventListener("click", generate);
+
+      initMouseColumnLight();
+      loadModels();
+    }
+
+    boot();
+  </script>
+</body>
+</html>

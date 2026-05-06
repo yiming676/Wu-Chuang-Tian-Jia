@@ -1,0 +1,20 @@
+# Python environments and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+pytest-cache-files-*/
+**/.pytest_cache/
+**/pytest-cache-files-*/
+
+# Local configuration and runtime logs
+.env
+mis_enter_heaven_backend/.env
+run-logs/
+
+# Editor and OS files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
